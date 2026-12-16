@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TopPeças 3D</title>
+<style>
+  :root { --fundo:#0f1115; --cartao:#181b22; --borda:#2a2f3a; --texto:#e8eaf0; --fraco:#9aa3b2; --destaque:#ff6a3d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fundo); color:var(--texto); }
+  header { padding:20px 24px; border-bottom:1px solid var(--borda); display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  h1 { margin:0; font-size:22px; } h1 span { color:var(--destaque); }
+  main { padding:24px; max-width:1100px; margin:0 auto; display:grid; gap:24px; }
+  .cartao { background:var(--cartao); border:1px solid var(--borda); border-radius:12px; padding:16px 20px; }
+  h2 { margin:0 0 12px; font-size:17px; }
+  .controles { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  input, select, button { background:#0f1115; color:var(--texto); border:1px solid var(--borda); border-radius:8px; padding:8px 10px; font-size:14px; }
+  button { background:var(--destaque); border-color:var(--destaque); color:#fff; cursor:pointer; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--borda); vertical-align:top; }
+  th { color:var(--fraco); font-weight:500; }
+  td.n { text-align:right; white-space:nowrap; } th.n { text-align:right; }
+  a { color:var(--destaque); }
+  .aviso { color:var(--fraco); font-size:13px; margin-top:8px; }
+  .erro { color:#ff8080; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Top<span>Peças</span> 3D <small style="color:var(--fraco);font-weight:400">o que mais vende na Shopee</small></h1>
+  <div class="controles">
+    <input id="chave" type="password" placeholder="API_KEY" size="18" aria-label="Chave da API">
+    <select id="dias" aria-label="Período">
+      <option value="1">último dia</option><option value="7" selected>últimos 7 dias</option>
+      <option value="15">últimos 15 dias</option><option value="30">últimos 30 dias</option>
+    </select>
+    <select id="ordem" aria-label="Ordenar por">
+      <option value="periodo">vendas no período</option><option value="vendidos">total de vendas</option>
+    </select>
+    <button id="atualizar">Atualizar</button>
+  </div>
+</header>
+<main>
+  <section class="cartao">
+    <h2>🏆 Tipos de peça que mais vendem</h2>
+    <table><thead><tr><th>Tipo (busca)</th><th class="n">Peças</th><th class="n">Vendas no período</th><th class="n">Total vendido</th><th class="n">Preço comum</th><th>Campeã</th></tr></thead>
+    <tbody id="categorias"></tbody></table>
+  </section>
+  <section class="cartao">
+    <h2>🔥 Peças 3D mais vendidas</h2>
+    <table><thead><tr><th>#</th><th>Peça</th><th class="n">Vendas no período</th><th class="n">Por dia</th><th class="n">Total</th><th class="n">Preço</th><th>Tendência</th></tr></thead>
+    <tbody id="pecas"></tbody></table>
+    <div id="aviso" class="aviso"></div>
+  </section>
+</main>
+<script>
+const TEND = { subindo: "📈 subindo", estavel: "➡️ estável", caindo: "📉 caindo", acompanhando: "🆕 acompanhando" };
+const brl = v => v == null ? "–" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const num = v => v == null ? "–" : v.toLocaleString("pt-BR");
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const chave = document.getElementById("chave");
+chave.value = localStorage.getItem("toppecas_chave") || "";
+
+async function api(rota) {
+  const r = await fetch(rota, { headers: { "X-API-Key": chave.value } });
+  if (!r.ok) throw new Error(r.status === 401 ? "Chave da API errada ou vazia" : `Erro ${r.status}`);
+  return r.json();
+}
+
+async function atualizar() {
+  localStorage.setItem("toppecas_chave", chave.value);
+  const dias = document.getElementById("dias").value, ordem = document.getElementById("ordem").value;
+  const aviso = document.getElementById("aviso");
+  aviso.textContent = "Carregando…"; aviso.className = "aviso";
+  try {
+    const [cat, rank, integ] = await Promise.all([
+      api(`/api/pecas/categorias?dias=${dias}`), api(`/api/pecas/ranking?dias=${dias}&ordem=${ordem}&limite=50`), api("/api/integracoes")]);
+    document.getElementById("categorias").innerHTML = cat.categorias.map(c =>
+      `<tr><td>${esc(c.busca)}</td><td class="n">${num(c.pecas)}</td><td class="n">${num(c.vendas_periodo)}</td><td class="n">${num(c.vendidos_total)}</td><td class="n">${brl(c.preco_mediano)}</td><td>${esc(c.mais_vendida)}</td></tr>`).join("")
+      || `<tr><td colspan="6">Sem dados ainda.</td></tr>`;
+    document.getElementById("pecas").innerHTML = rank.pecas.map((p, i) => {
+      const titulo = p.link && p.link.startsWith("https://") ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>` : esc(p.titulo);
+      return `<tr><td>${i + 1}</td><td>${titulo}<br><small style="color:var(--fraco)">${esc(p.loja)}</small></td><td class="n">${num(p.vendas_periodo)}</td><td class="n">${num(p.media_dia)}</td><td class="n">${num(p.vendidos)}</td><td class="n">${brl(p.preco)}</td><td>${TEND[p.tendencia] || esc(p.tendencia)}</td></tr>`;
+    }).join("") || `<tr><td colspan="7">Sem dados ainda. O robô precisa rodar pelo menos uma vez.</td></tr>`;
+    aviso.textContent = integ.demo ? "Modo demonstração: dados inventados." :
+      (integ.shopee_afiliados ? "" : "Faltam as chaves da Shopee Afiliados para buscar dados novos.");
+  } catch (e) { aviso.textContent = e.message; aviso.className = "aviso erro"; }
+}
+document.getElementById("atualizar").addEventListener("click", atualizar);
+atualizar();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+# =====================================================================
+#  O QUE O TOPPEÇAS 3D ACOMPANHA NA SHOPEE
+#
+#  Cada busca vira um "tipo de peça" no ranking. O robô pega os produtos
+#  MAIS VENDIDOS de cada busca, fica só com o que é peça impressa em 3D
+#  e anota quantas vendas cada uma tem.
+#
+#  paginas: cada página = até 50 produtos = 1 chamada na API da Shopee.
+#  Com 12 buscas de 1 página, são 12 chamadas a cada 30 minutos.
+# =====================================================================
+
+# Período do ranking: "vendas nos últimos N dias"
+dias: 7
+
+buscas:
+  - termo: impressão 3d
+    paginas: 2
+  - impresso em 3d
+  - chaveiro 3d
+  - pente 3d
+  - suporte celular 3d
+  - suporte controle 3d
+  - suporte headset 3d
+  - organizador 3d
+  - vaso 3d
+  - luminária 3d
+  - action figure 3d
+  - miniatura 3d
+
+# Só entra no ranking o que for peça impressa em 3D
+filtro:
+  # o título precisa ter pelo menos uma destas palavras (acento e maiúscula não importam)
+  exigir: ["3d", "impress"]
+  # e não pode ter nenhuma destas (a busca por "3d" traz muita coisa que não é peça)
+  excluir:
+    - impressora
+    - filamento
+    - caneta 3d
+    - óculos
+    - papel de parede
+    - adesivo
+    - painel 3d
+    - placa 3d
+    - quebra-cabeça
+    - bico
+    - hotend
+    - mesa aquecida
+    - extrusora
+    - resina
+  # ignora anúncios com menos vendas que isso no total
+  vendidos_min: 5
+
+telegram:
+  enviar: true
+  # quantas peças aparecem em cada mensagem
+  pecas: 10
+  # quantos tipos de peça aparecem no ranking completo
+  categorias: 5
+  # a cada 30 min: true = só manda se alguma peça vendeu; false = manda sempre
+  so_quando_vender: true
+  # hora (de Brasília) do ranking completo do dia. Deixe vazio para não mandar.
+  relatorio_do_dia: 8

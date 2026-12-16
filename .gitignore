@@ -1,0 +1,7 @@
+.env
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+*.tmp
+# dados/ NÃO fica de fora: o robô salva o histórico ali uma vez por dia
