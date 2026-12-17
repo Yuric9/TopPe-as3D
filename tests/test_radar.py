@@ -103,3 +103,10 @@ def test_mensagem_longa_e_dividida():
 
 def test_telegram_sem_configurar_nao_quebra():
     assert telegram.enviar_telegram("oi") == {"ok": False, "erro": "Telegram não configurado (TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID)"}
+
+
+def test_testar_telegram_manda_mensagem_curta(monkeypatch):
+    enviados = []
+    monkeypatch.setattr(radar, "enviar_telegram", lambda texto: enviados.append(texto) or {"ok": True})
+    assert radar.testar_telegram()["ok"]
+    assert len(enviados) == 1 and "Teste do TopPeças 3D" in enviados[0]

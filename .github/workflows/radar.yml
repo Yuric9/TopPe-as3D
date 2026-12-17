@@ -15,6 +15,10 @@ on:
         description: "Mandar agora o ranking completo"
         type: boolean
         default: false
+      testar_telegram:
+        description: "Só mandar uma mensagem de teste no Telegram"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # para guardar dados/ no repositório uma vez por dia
@@ -54,6 +58,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SIMULAR: ${{ inputs.simular }}
           RELATORIO_COMPLETO: ${{ inputs.relatorio_completo }}
+          TESTAR_TELEGRAM: ${{ inputs.testar_telegram }}
 
       - name: Guardar histórico
         if: always()
@@ -65,7 +70,7 @@ jobs:
       # Uma vez por dia (rodada das 11h UTC = 8h de Brasília) os dados vão para o repositório:
       # assim ficam salvos de vez e a API na Vercel mostra o ranking atualizado.
       - name: Salvar dados no repositório (1x por dia)
-        if: success() && !inputs.simular
+        if: success() && !inputs.simular && !inputs.testar_telegram
         run: |
           if [ "$(date -u +%H)" != "11" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
             echo "Fora do horário de salvar (11h UTC)."; exit 0

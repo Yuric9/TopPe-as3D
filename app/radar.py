@@ -226,8 +226,24 @@ def rodar(simular: bool = False, completo: Optional[bool] = None, agora: Optiona
     return resumo
 
 
+def testar_telegram(agora: Optional[datetime] = None) -> dict:
+    """Manda uma mensagem curta só para conferir se o robô consegue postar no canal."""
+    agora = agora or datetime.now(BRASILIA)
+    texto = ("✅ <b>Teste do TopPeças 3D</b>\n"
+             f"O robô conseguiu postar aqui em {agora.strftime('%d/%m/%Y às %H:%M')} (Brasília).\n"
+             "Os avisos das peças 3D mais vendidas começam quando as chaves da Shopee estiverem salvas.")
+    return enviar_telegram(texto)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if os.getenv("TESTAR_TELEGRAM", "").lower() == "true":
+        envio = testar_telegram()
+        if envio["ok"]:
+            print("Mensagem de teste enviada ao Telegram.")
+            return
+        log.error("Teste do Telegram falhou: %s", envio["erro"])
+        sys.exit(1)
     simular = os.getenv("SIMULAR", "").lower() == "true"
     pedido = os.getenv("RELATORIO_COMPLETO", "").lower()
     completo = True if pedido == "true" else None
